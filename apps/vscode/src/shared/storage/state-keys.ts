@@ -276,6 +276,10 @@ const USER_SETTINGS_FIELDS = {
 	inclineTaskTranslate: { default: false as boolean },
 	/** 翻訳先の言語キー (例 "ja")。空 = VS Code の表示言語。 */
 	inclineTaskTranslateTo: { default: "" as string },
+	/** システムプロンプトに「無人運転エージェントの作法」(WORKING_AGREEMENTS_SECTION) を足すか (既定 true)。 */
+	inclineWorkingAgreements: { default: true as boolean },
+	/** ユーザーが設定パネルで書く追加の指示。システムプロンプトの末尾にそのまま足す (既定 空)。 */
+	inclineExtraPrompt: { default: "" as string },
 	// Incline: MCP サーバを起動するか (既定 true) / MCP からのセッション操作 (session_*) を許可するか (既定 false)。
 	inclineMcpEnabled: { default: true as boolean },
 	// Deprecated: session control is no longer a separate switch (enabled together with MCP). Kept so old saved settings still load.

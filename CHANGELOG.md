@@ -2,6 +2,17 @@
 
 INCLINE is an unofficial fork of Cline. Changes before the fork point are documented upstream.
 
+## 4.1.30
+
+### Incline Tasks
+- Card titles use the full width of the row; the status dropdown moved to the line under the title.
+- An open card has a 3px frame and is scrolled to 20% below the top of the view instead of the very top.
+- A card with an open `[CONFIRM]` shows a **RESOLVED** button (one per topic for `[CONFIRM:topic]`) that inserts `[RESOLVED]` at the start of your note.
+
+### Working agreements
+- New, **on by default**: INCLINE appends rules for an unattended agent (report instead of closing, never wait idle, test before publishing, and so on; see the README) to Cline's system prompt. Turn it off with *Working agreements* in INCLINE Settings. Takes effect for new sessions.
+- New: an *Additional instructions* field for your own rules, added at the end of the system prompt.
+
 ## 4.1.29
 
 ### Tasks translation (experimental)

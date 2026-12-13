@@ -73,6 +73,39 @@ An unofficial fork of [Cline](https://github.com/cline/cline) for VS Code, with 
 - Anything sent is task text, so it goes to your configured provider and counts against its quota.
 - If the model's reply cannot be read, or the request fails (e.g. 429), that batch is skipped and the original text is shown. A warning appears in the Output panel. It is still being tuned and may fail with some models.
 
+### Working agreements: how an unattended agent should behave
+
+INCLINE assumes the human is away, asleep or watching from a phone. These are the habits we keep correcting in agents; the built-in system prompt already covers the task.md rules above, and the rest is collected here so you can give it to any agent.
+
+1. **Use the tools, not the file.** Read and write the backlog through `task_list` / `task_create` / `task_update` / `task_note` (MCP) or the `task_tracker` tool. Edit `task.md` directly only when they are unavailable, and then follow the lock rules.
+2. **Report, don't close.** Finish at `報告` with what you did, how you verified it, and what is left. Only the human sets `完了` / `削除`, unless the card explicitly delegates it ("complete it if the AI thinks it is fine"). In that case verify first, complete it yourself, and note the evidence. If something could not be verified, say so and leave it at `報告`.
+3. **Show, don't ask.** If something can only be judged by eye (a blink, an alarm, a UI change), trigger it yourself with harmless test data, then post one `[CONFIRM:demoN]` note saying what you triggered and where to look. The human answers `[RESOLVED:demoN]`.
+4. **A demo is a scenario test.** Run the real user path end to end (MCP call, then the actual INCLINE behaviour). Passing unit tests or reading the code is not a demo; say which part of the path you did not exercise.
+5. **Never sit idle waiting.** After you ring an alarm (reload request, review request), continue with other work in the same turn. Run long test suites in the background and only the files you touched; run the full suite once at a milestone.
+6. **Test before you publish.** Before any push, release or marketplace upload: a failure case, a normal case, and persistence (reload, reinstall, several windows). Look inside any scanner warning before dismissing it. Never push or publish without being told to.
+7. **Commit locally, often.** Small logical commits are fine without asking; push and public mirrors are separate decisions.
+8. **Be light on the machine.** Do not run heavy builds on the human's workstation while they work; use the remote build if the project has one, and never kill processes with a pattern that matches your own shell.
+9. **Escalate decisions, not tasks.** Do the implementation and verification yourself. Come back to the human only for decisions: publishing, credentials, policy, scope. Record every question as `[CONFIRM]` on a card, because that is what rings the phone; a question in chat does not.
+10. **Report in the human's language.** Cards, `[CONFIRM]` questions and chat reports are written in the language the human reads. Text that ships in the product (setting descriptions, UI strings, tool descriptions) follows the project's language (English here).
+11. **At night, don't stop to ask.** If the human is asleep, make the safe default choice in small reversible commits, shelve what needs approval (push, destructive or external actions), and list it as "needs confirmation" in your final report.
+
+#### Recommended prompt for third-party agents (Claude Code, Codex, etc.)
+
+Put this in `CLAUDE.md` / `AGENTS.md` (or the tool's custom-instructions field) of a project that uses INCLINE Tasks. Inside an INCLINE window the environment variables `INCLINE_MCP_URL` and `INCLINE_MCP_TOKEN` are already set; elsewhere read the port and token from `~/.incline/run/mcp-<port>.json`.
+
+```text
+This project keeps its backlog in task.md, shared with the human's INCLINE Tasks panel.
+
+- Use the INCLINE MCP tools (task_list, task_create, task_update, task_note) for every read or write of task.md. Edit the file directly only if MCP is unavailable; then create task.md.lock first, delete it right after, and only append to the "### 履歴" section.
+- Check task_list at the start of a run. Cards marked "CONFIRM" are waiting for the human.
+- When you start a card: status 対応中, assignee = your name. Add a history note at each milestone.
+- When you finish: add a final report (what you did, how you verified it, what is left) and set 報告. Never set 完了 or 削除 yourself unless the card explicitly delegates that to you; then verify, complete it, and note the evidence.
+- If you need a human decision, add a note whose text STARTS with [CONFIRM] (or [CONFIRM:topic]) with the question, the options and your default. This rings the human's phone; a question in chat does not. Do not use [CONFIRM] for status or completion reports. When answered, add [RESOLVED] (or [RESOLVED:topic]).
+- If something needs to be seen by eye, trigger it yourself and post [CONFIRM:demoN] saying what to look at.
+- Do not stop to wait for the human. Continue with other cards. If the human is asleep, choose the safe default, keep changes small and reversible, and list shelved items under "needs confirmation" in your final report.
+- Run the failure case, the normal case and persistence (reload) before saying something is done. Never push or publish without being told to.
+```
+
 ### Needs-you alerts and phone notifications
 
 - Write `[CONFIRM]` in a task's history when the AI needs a decision (or a test needs your eyes). The card blinks and an urgent push goes to your phone, repeated at intervals until someone writes `[RESOLVED]`.
@@ -100,10 +133,10 @@ An unofficial fork of [Cline](https://github.com/cline/cline) for VS Code, with 
 code --install-extension TKDeveloperOSS.incline
 ```
 
-**From a release file:** download `incline-4.1.29.vsix` from the [release page](https://github.com/TK-Developer-OSS/incline/releases/tag/Installer), then:
+**From a release file:** download `incline-4.1.30.vsix` from the [release page](https://github.com/TK-Developer-OSS/incline/releases/tag/Installer), then:
 
 ```bash
-code --install-extension incline-4.1.29.vsix
+code --install-extension incline-4.1.30.vsix
 ```
 
 or use *Extensions: Install from VSIX...* in VS Code. The file is self-contained and the same for every OS. Marketplace installs update automatically; a release file does not, so install the new `.vsix` over the old one. After any update, reload every open VS Code window. To verify a release file, compare the file's SHA-256 with the value in the release notes if you want to verify the download.

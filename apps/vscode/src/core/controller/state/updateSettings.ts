@@ -293,6 +293,14 @@ export async function updateSettings(controller: Controller, request: UpdateSett
 			)
 		}
 
+		if (request.inclineWorkingAgreements !== undefined) {
+			controller.stateManager.setGlobalState("inclineWorkingAgreements", request.inclineWorkingAgreements)
+		}
+
+		if (request.inclineExtraPrompt !== undefined) {
+			controller.stateManager.setGlobalState("inclineExtraPrompt", request.inclineExtraPrompt)
+		}
+
 		if (request.inclineTaskTranslate !== undefined) {
 			controller.stateManager.setGlobalState("inclineTaskTranslate", request.inclineTaskTranslate)
 		}

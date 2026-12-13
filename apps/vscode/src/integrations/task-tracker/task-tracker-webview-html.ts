@@ -62,6 +62,7 @@ export function getTaskTrackerHtml(nonce: string): string {
 		margin: 4px 0; padding: 6px 8px;
 	}
 	.card.open {
+		border-width: 3px; padding: 4px 6px;
 		border-color: var(--vscode-focusBorder, #007fd4);
 		background: var(--vscode-list-activeSelectionBackground, var(--vscode-menu-selectionBackground, #007fd420));
 	}
@@ -125,7 +126,7 @@ export function getTaskTrackerHtml(nonce: string): string {
 	.assignee { font-size: 11px; opacity: .8; }
 	.sub-meta { font-size: 11px; opacity: .65; margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; cursor: pointer; }
 	/* The open card's body scrolls inside itself (overscroll-behavior: contain keeps the end of its text from dragging the list, #104); the list itself keeps scrolling with the mouse wheel over the other cards. */
-	body.card-open .card.open .detail { max-height: calc(100vh - 190px); overflow-y: auto; overscroll-behavior: contain; }
+	body.card-open .card.open .detail { max-height: max(160px, calc(80vh - 150px)); overflow-y: auto; overscroll-behavior: contain; }
 	.detail { margin-top: 8px; border-top: 1px dashed var(--vscode-panel-border, #8886); padding-top: 8px; display: grid; gap: 6px; }
 	.detail label { display: grid; grid-template-columns: 64px 1fr; gap: 6px; align-items: center; font-size: 12px; opacity: .9; }
 	.detail label span { opacity: .7; }
@@ -134,6 +135,7 @@ export function getTaskTrackerHtml(nonce: string): string {
 		font-size: 12px; background: var(--vscode-textCodeBlock-background, #8881); border-radius: 3px; padding: 6px 8px; max-height: 220px; overflow: auto; }
 	.hist-add { display: flex; gap: 6px; align-items: flex-start; }
 	.hist-add textarea { flex: 1; }
+	.hist-btns { display: flex; flex-direction: column; gap: 4px; }
 	.empty { opacity: .6; padding: 16px 8px; text-align: center; }
 	dialog { border: 1px solid var(--vscode-panel-border, #888); border-radius: 4px; padding: 12px;
 		color: var(--vscode-foreground); background: var(--vscode-editor-background); width: min(90vw, 420px); }
@@ -369,6 +371,15 @@ export function getTaskTrackerHtml(nonce: string): string {
 		return opts.map((v) => '<option value="' + esc(v) + '"' + (v === current ? " selected" : "") + ">" + (v === "" ? "(none)" : esc(v)) + "</option>").join("");
 	}
 
+	// 判断待ちへの回答: コメントの冒頭に [RESOLVED] を入れるボタン。トピック付き ([CONFIRM:x]) はトピックごとに出す (#122)。
+	function resolveButtons(t) {
+		const tags = openConfirmLines(t.history).map((c) => c.tag || "");
+		return tags.filter((tag, i) => tags.indexOf(tag) === i).map((tag) => {
+			const mark = tag ? "RESOLVED:" + tag : "RESOLVED";
+			return '<button type="button" class="secondary js-resolve" data-mark="' + esc(mark) + '" title="Insert [' + esc(mark) + '] at the start of the note">' + esc(mark) + "</button>";
+		}).join("");
+	}
+
 	function renderCard(t) {
 		const open = t.id === expandedId;
 		const dirty = dirtyStates[t.id];
@@ -385,19 +396,17 @@ export function getTaskTrackerHtml(nonce: string): string {
 						'<span class="id">#' + t.id + '</span></div>' +
 						'<div class="dates" title="Created ' + esc(t.created) + " by " + esc(t.creator) + " / Updated " + esc(t.updated) + '">C ' + esc(shortDate(t.created)) + " · U " + esc(shortDate(t.updated)) + "</div>" +
 					"</div>" +
-					// 件名は残りの幅をすべて使う。バッジ (判断待ち / カテゴリ / 担当者) は件名の下の行に回す (#101)。
+					// 件名は右端まで使う。ステータスのプルダウンとバッジ (判断待ち / カテゴリ / 担当者) は件名の下の行に置く (#101, #137)。
 					'<div class="titleblock">' +
 						'<span class="title">' + hl(t.titleTr || getVal("title")) + "</span>" +
 						(t.titleTr ? '<div class="orig">' + hl(getVal("title")) + "</div>" : "") +
-						(confirm || getVal("category") || t.assignee
-							? '<div class="tags">' +
-								(confirm ? '<span class="confirm-badge" title="Needs a human decision ([CONFIRM])">⚠ Needs decision</span>' : "") +
-								(getVal("category") ? '<span class="badge cat">' + esc(getVal("category")) + "</span>" : "") +
-								(t.assignee ? '<span class="assignee">@' + esc(getVal("assignee")) + "</span>" : "") +
-								"</div>"
-							: "") +
+						'<div class="tags">' +
+							(confirm ? '<span class="confirm-badge" title="Needs a human decision ([CONFIRM])">⚠ Needs decision</span>' : "") +
+							'<select class="badge s-' + t.status + ' js-quick-status" title="Change status">' + options(STATUSES, t.status) + "</select>" +
+							(getVal("category") ? '<span class="badge cat">' + esc(getVal("category")) + "</span>" : "") +
+							(t.assignee ? '<span class="assignee">@' + esc(getVal("assignee")) + "</span>" : "") +
+						"</div>" +
 					"</div>" +
-					'<select class="badge s-' + t.status + ' js-quick-status" title="Change status">' + options(STATUSES, t.status) + "</select>" +
 				"</div>" +
 				(open && cardErrors[t.id] ? '<div class="card-error" role="alert">⚠ ' + esc(cardErrors[t.id]) + "</div>" : "") +
 				(open ? (
@@ -412,7 +421,7 @@ export function getTaskTrackerHtml(nonce: string): string {
 						'<div class="history">' + renderHistory(t.history, t.historyTr) + "</div>" +
 						'<div class="hist-add">' +
 							'<textarea class="js-note" placeholder="Add a comment / progress note…">' + esc(noteDrafts[t.id] || "") + '</textarea>' +
-							'<button class="js-note-btn">Add note</button>' +
+							'<div class="hist-btns"><button class="js-note-btn">Add note</button>' + (confirm ? resolveButtons(t) : "") + "</div>" +
 						"</div>" +
 						'<div><button class="secondary js-save">Save changes</button><button class="secondary js-discard">Discard</button></div>' +
 					"</div>"
@@ -437,13 +446,13 @@ export function getTaskTrackerHtml(nonce: string): string {
 			expandedId = expandedId === id ? null : id;
 			saveState();
 			render();
-			// Opening a card scrolls it to the top of the list (#104).
+			// Opening a card scrolls it near the top of the list (#104).
 			if (expandedId === id) {
 				const opened = listEl.querySelector('.card[data-id="' + id + '"]');
 				if (opened && typeof opened.scrollIntoView === "function") {
-					// The toolbar is sticky: stop below it so the card header (the close bar) stays visible.
+					// Stop 20% down from the top of the view. The toolbar is sticky: never go under it, so the card header (the close bar) stays visible.
 					const tb = document.querySelector(".toolbar");
-					opened.style.scrollMarginTop = ((tb ? tb.offsetHeight : 0) + 4) + "px";
+					opened.style.scrollMarginTop = Math.max((tb ? tb.offsetHeight : 0) + 4, Math.round(window.innerHeight * 0.2)) + "px";
 					opened.scrollIntoView({ block: "start" });
 				}
 			}
@@ -477,6 +486,16 @@ export function getTaskTrackerHtml(nonce: string): string {
 			if (expandedId === id) expandedId = null;
 			saveState();
 			render();
+		}
+		if (e.target.classList.contains("js-resolve")) {
+			const ta = card.querySelector(".js-note");
+			// 押し直し・別トピックの押し替えは、先頭の印を置き換える (重ねない)。
+			ta.value = "[" + e.target.dataset.mark + "] " + ta.value.replace(/^\\s*\\[RESOLVED(?::[^\\]\\s]+)?\\]\\s*/, "");
+			noteDrafts[id] = ta.value;
+			saveState();
+			ta.focus();
+			ta.setSelectionRange(ta.value.length, ta.value.length);
+			return;
 		}
 		if (e.target.classList.contains("js-note-btn")) {
 			const ta = card.querySelector(".js-note");

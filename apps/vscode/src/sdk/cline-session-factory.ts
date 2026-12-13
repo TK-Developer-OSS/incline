@@ -58,7 +58,7 @@ import type { ResolvedModelSelection } from "./model-catalog/contracts"
 import { nonNegativeFiniteNumber, positiveFiniteNumber, toSdkApiFormat } from "./model-catalog/model-values"
 import { parseProviderId } from "./model-catalog/provider-id"
 import { createProviderConfigStore, resolveRuntimeModelSelection } from "./model-catalog/store"
-import { TASK_LANGUAGE_ENGLISH_SECTION, TASK_TRACKER_PROMPT_SECTION } from "@/integrations/task-tracker/task-tracker-prompt"
+import { TASK_LANGUAGE_ENGLISH_SECTION, TASK_TRACKER_PROMPT_SECTION, WORKING_AGREEMENTS_SECTION } from "@/integrations/task-tracker/task-tracker-prompt"
 import { getProviderSettingsManager } from "./provider-migration"
 import { buildSapProviderConfig, type SapProviderConfig } from "./sap-config"
 import type { SdkSessionHost } from "./session-host"
@@ -1147,6 +1147,14 @@ export async function buildSessionConfig(input: SessionConfigInput): Promise<Cor
 	systemPrompt = `${systemPrompt}\n\n${TASK_TRACKER_PROMPT_SECTION}`
 	if (StateManager.get().getGlobalSettingsKey("inclineTaskLanguage") === "english") {
 		systemPrompt = `${systemPrompt}\n\n${TASK_LANGUAGE_ENGLISH_SECTION}`
+	}
+	// Incline: 無人運転エージェントの作法 (既定オン) と、ユーザーが設定パネルに書いた追加の指示。
+	if (StateManager.get().getGlobalSettingsKey("inclineWorkingAgreements") !== false) {
+		systemPrompt = `${systemPrompt}\n\n${WORKING_AGREEMENTS_SECTION}`
+	}
+	const inclineExtraPrompt = (StateManager.get().getGlobalSettingsKey("inclineExtraPrompt") ?? "").trim()
+	if (inclineExtraPrompt) {
+		systemPrompt = `${systemPrompt}\n\n# Additional instructions from the user\n\n${inclineExtraPrompt}`
 	}
 
 	const stateManager = StateManager.get()

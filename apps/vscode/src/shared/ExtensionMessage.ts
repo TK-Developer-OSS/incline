@@ -185,6 +185,8 @@ export interface ExtensionState {
 	inclineTaskLanguage?: string
 	inclineTaskTranslate?: boolean
 	inclineTaskTranslateTo?: string
+	inclineWorkingAgreements?: boolean
+	inclineExtraPrompt?: string
 	/** Incline: MCP サーバを起動するか / MCP からのセッション操作を許可するか。 */
 	inclineMcpEnabled?: boolean
 	inclineMcpSessionControl?: boolean

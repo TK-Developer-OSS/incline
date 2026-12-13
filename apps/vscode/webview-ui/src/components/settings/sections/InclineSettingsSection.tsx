@@ -1,4 +1,4 @@
-import { VSCodeCheckbox, VSCodeDropdown, VSCodeOption } from "@vscode/webview-ui-toolkit/react"
+import { VSCodeCheckbox, VSCodeDropdown, VSCodeOption, VSCodeTextArea } from "@vscode/webview-ui-toolkit/react"
 import { memo } from "react"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
@@ -29,7 +29,7 @@ const parseRateLimit = (json: string | undefined): Record<string, number> => {
 }
 
 const InclineSettingsSection = () => {
-	const { ntfyTopic, inclineDebugMode, inclineMcpEnabled, inclineRateLimit, inclineTaskLanguage, inclineTaskTranslate, inclineTaskTranslateTo } =
+	const { ntfyTopic, inclineDebugMode, inclineMcpEnabled, inclineRateLimit, inclineTaskLanguage, inclineTaskTranslate, inclineTaskTranslateTo, inclineWorkingAgreements, inclineExtraPrompt } =
 		useExtensionState()
 	const rateLimit = parseRateLimit(inclineRateLimit)
 	const setRateLimit = (key: string, value: string) => {
@@ -124,6 +124,36 @@ const InclineSettingsSection = () => {
 						When you press Refresh in INCLINE Tasks, titles and history lines that are not in that language
 						are translated into the language selected here by the AI you have configured, and shown in gray under the original. The original in task.md is
 						never changed. Only new or changed lines are sent (translations are cached), so it uses tokens only for them.
+					</p>
+				</div>
+			</Section>
+
+			{/* 無人運転エージェントの作法 (Cline の元のシステムプロンプトの後ろに足す) と、ユーザーの追加の指示 */}
+			<Section>
+				<div className="space-y-3" data-testid="incline-prompt-settings">
+					<VSCodeCheckbox
+						checked={inclineWorkingAgreements !== false}
+						data-testid="incline-working-agreements"
+						onChange={(e: any) => updateSetting("inclineWorkingAgreements", e.target.checked === true)}>
+						Working agreements
+					</VSCodeCheckbox>
+					<p className="text-xs text-muted-foreground">
+						Appends INCLINE's rules for an unattended agent (report instead of closing, show instead of asking, never wait
+						idle, test before publishing, and so on; see the README) to Cline's original system prompt. Takes effect for new
+						sessions.
+					</p>
+					<Label className="text-xs text-foreground">Additional instructions</Label>
+					<VSCodeTextArea
+						rows={6}
+						value={inclineExtraPrompt ?? ""}
+						data-testid="incline-extra-prompt"
+						placeholder="Your own rules for the AI, added after the working agreements."
+						onInput={(e: any) => updateSetting("inclineExtraPrompt", e.target.value ?? "")}
+						style={{ width: "100%" }}
+					/>
+					<p className="text-xs text-muted-foreground">
+						Added to the end of the system prompt as written. Use it for project-independent habits you keep repeating to the
+						AI. Takes effect for new sessions.
 					</p>
 				</div>
 			</Section>

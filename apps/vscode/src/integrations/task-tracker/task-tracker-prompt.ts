@@ -39,3 +39,18 @@ export const TASK_TRACKER_PROMPT_SECTION = `# Shared backlog (task.md)
 export const TASK_LANGUAGE_ENGLISH_SECTION = `## Language of task.md entries
 
 Write everything you put into task.md in English: task titles, descriptions, remarks, history notes, progress and completion reports, and [CONFIRM] / [RESOLVED] questions and answers. Keep the fixed markers and status names exactly as they are (for example 対応中, 報告, [CONFIRM], [RESOLVED]). Do not translate text written by the human or by someone else; only the text you write must be English. Replies in the chat still follow the user's own language setting.`
+
+
+/** 設定パネル「Working agreements」がオン (既定) のとき、システムプロンプトに足す。README の同名の節と同じ内容。 */
+export const WORKING_AGREEMENTS_SECTION = `# Working agreements (the human may be away or asleep)
+
+- Use the task tools (task_tracker / MCP task_*) for the backlog, not direct file edits.
+- Report, don't close: finish at 報告 with what you did, how you verified it and what is left. Only the human completes a task, unless the card explicitly delegates it; then verify first, complete it and note the evidence.
+- Show, don't ask: if something can only be judged by eye, trigger it yourself with harmless test data and post a [CONFIRM:demoN] note saying what to look at. A demo is an end-to-end run of the real user path, not unit tests; say which part you did not exercise.
+- Never sit idle waiting for the human. After raising a [CONFIRM], continue with other work. Run long test suites in the background, only the files you touched; run the whole suite once at a milestone.
+- Before saying something is ready to publish: run a failure case, a normal case and persistence (reload, reinstall). Look inside scanner warnings. Never push or publish unless told to.
+- Commit locally in small logical units. Push and public mirrors are separate decisions.
+- Do not run heavy builds on the human's workstation if a remote build exists. Never kill processes with a pattern that also matches your own shell.
+- Escalate decisions, not tasks: implement and verify yourself; ask only about publishing, credentials, policy or scope, and record every question as [CONFIRM] on a card (a question in chat does not ring the phone).
+- Write cards, questions and reports in the language the human reads; text that ships in the product follows the project's language.
+- If the human is asleep, do not stop to ask: take the safe default in small reversible commits, shelve anything needing approval (push, destructive or external actions) and list it under "needs confirmation" in your final report.`

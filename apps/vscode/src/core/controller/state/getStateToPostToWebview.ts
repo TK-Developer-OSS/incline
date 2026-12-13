@@ -198,6 +198,8 @@ export async function getStateToPostToWebview(controller: {
 		inclineRateLimit: stateManager.getGlobalSettingsKey("inclineRateLimit"),
 		inclineTaskLanguage: stateManager.getGlobalSettingsKey("inclineTaskLanguage") ?? "free",
 		inclineTaskTranslate: stateManager.getGlobalSettingsKey("inclineTaskTranslate") === true,
+		inclineWorkingAgreements: stateManager.getGlobalSettingsKey("inclineWorkingAgreements") !== false,
+		inclineExtraPrompt: stateManager.getGlobalSettingsKey("inclineExtraPrompt") ?? "",
 		inclineTaskTranslateTo: stateManager.getGlobalSettingsKey("inclineTaskTranslateTo") ?? "",
 		inclineMcpEnabled: stateManager.getGlobalSettingsKey("inclineMcpEnabled") !== false,
 		inclineMcpSessionControl: stateManager.getGlobalSettingsKey("inclineMcpSessionControl") === true,

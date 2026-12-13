@@ -441,7 +441,9 @@ describe("task tracker webview: 英語表記・カテゴリのプルダウン・
 		expect(block.querySelector(".dates")!.textContent).toMatch(/^C \d\d-\d\d \d\d:\d\d · U /)
 		// 行は [2 行ブロック] [件名 (バッジは件名の下の行)] [ステータス] の 3 つだけ。件名が残りの幅をすべて使える
 		const row = doc.querySelector(".card .row") as HTMLElement
-		expect(Array.from(row.children).map((c) => c.className.split(" ")[0])).toEqual(["idblock", "titleblock", "badge"])
+		expect(Array.from(row.children).map((c) => c.className.split(" ")[0])).toEqual(["idblock", "titleblock"])
+		// the status dropdown sits under the title, so the title reaches the right edge (#137)
+		expect(row.querySelector(".titleblock .tags select.js-quick-status")).not.toBeNull()
 		expect(doc.querySelector(".titleblock .title")!.textContent).toContain("とても長い件名")
 	})
 })
@@ -593,14 +595,21 @@ describe("task tracker webview: a note draft does not hold the task.md edit lock
 
 
 describe("task tracker webview: the opened card stops below the sticky toolbar (#104)", () => {
-	it("sets a scroll margin on the opened card equal to the toolbar height (+4px)", () => {
+	it("stops the opened card 20% down from the top, and never under the toolbar (#138)", () => {
 		const { dom, doc, send } = open()
 		send([task({ id: 1 })])
 		const tb = doc.querySelector(".toolbar") as HTMLElement
 		Object.defineProperty(tb, "offsetHeight", { value: 70, configurable: true })
 		;(dom.window as any).Element.prototype.scrollIntoView = () => {}
 		;(doc.querySelector(".card .js-toggle") as HTMLElement).click()
-		expect((doc.querySelector(".card") as HTMLElement).style.scrollMarginTop).toBe("74px")
+		const margin = () => (doc.querySelector(".card") as HTMLElement).style.scrollMarginTop
+		expect(margin()).toBe(`${Math.round(dom.window.innerHeight * 0.2)}px`)
+
+		// a short view: the toolbar height (+4px) wins
+		Object.defineProperty(dom.window, "innerHeight", { value: 200, configurable: true })
+		;(doc.querySelector(".card .js-toggle") as HTMLElement).click()
+		;(doc.querySelector(".card .js-toggle") as HTMLElement).click()
+		expect(margin()).toBe("74px")
 	})
 })
 
@@ -621,5 +630,41 @@ describe("task tracker webview: every blocked action shows the same in-card erro
 		const b = doc.querySelector(".card .card-error") as HTMLElement
 		expect(b.textContent).toMatch(/^⚠ Not saved:/)
 		expect(doc.querySelectorAll(".card .card-error")).toHaveLength(1)
+	})
+})
+
+describe("task tracker webview: RESOLVED buttons for an open [CONFIRM] (#122)", () => {
+	const at = "- 2026-01-01 00:00 AI: "
+	const openCard = (history: string) => {
+		const ctx = open()
+		ctx.send([task({ history })])
+		;(ctx.doc.querySelector(".card .js-toggle") as HTMLElement).click()
+		return ctx
+	}
+	const marks = (doc: any) => Array.from(doc.querySelectorAll(".js-resolve")).map((b: any) => b.textContent)
+
+	it("shows no button without an open [CONFIRM]", () => {
+		expect(marks(openCard("").doc)).toEqual([])
+		expect(marks(openCard(`${at}[CONFIRM] a?\n${at}[RESOLVED] a`).doc)).toEqual([])
+	})
+
+	it("inserts [RESOLVED] at the start of the note without doubling it, and posts it as a note", () => {
+		const { doc, posted } = openCard(`${at}[CONFIRM] a?`)
+		const ta = doc.querySelector(".js-note") as HTMLTextAreaElement
+		ta.value = "A で進めて"
+		;(doc.querySelector(".js-resolve") as HTMLElement).click()
+		;(doc.querySelector(".js-resolve") as HTMLElement).click()
+		expect(ta.value).toBe("[RESOLVED] A で進めて")
+		;(doc.querySelector(".js-note-btn") as HTMLElement).click()
+		expect(posted.find((m: any) => m.type === "note")).toMatchObject({ text: "[RESOLVED] A で進めて", tmp: true })
+	})
+
+	it("offers one button per topic, and switching topics replaces the mark", () => {
+		const { doc } = openCard(`${at}[CONFIRM:db] a?\n${at}[CONFIRM:ui] b?`)
+		expect(marks(doc)).toEqual(["RESOLVED:db", "RESOLVED:ui"])
+		const buttons = doc.querySelectorAll(".js-resolve")
+		;(buttons[0] as HTMLElement).click()
+		;(buttons[1] as HTMLElement).click()
+		expect((doc.querySelector(".js-note") as HTMLTextAreaElement).value).toBe("[RESOLVED:ui] ")
 	})
 })
